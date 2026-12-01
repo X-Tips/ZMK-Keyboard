@@ -1,0 +1,9 @@
+file_format: "1"
+id: p18n
+name: "p18n Keyboard"
+type: shield
+url: http://www.umux.com
+requires: [nrfmicro_13_52840]
+features:
+  - keys
+  - studio

@@ -1,0 +1,17 @@
+
+if SHIELD_X4N_LEFT
+
+config ZMK_KEYBOARD_NAME
+    default "X.Tips X4n-KB"
+
+config ZMK_SPLIT_ROLE_CENTRAL
+    default y
+
+endif
+
+if SHIELD_X4N_LEFT || SHIELD_X4N_RIGHT
+
+config ZMK_SPLIT
+    default y
+
+endif

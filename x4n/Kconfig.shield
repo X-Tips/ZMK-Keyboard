@@ -1,0 +1,8 @@
+# Copyright (c) 2020 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+config SHIELD_X4N_LEFT
+    def_bool $(shields_list_contains,x4n_left)
+
+config SHIELD_X4N_RIGHT
+    def_bool $(shields_list_contains,x4n_right)

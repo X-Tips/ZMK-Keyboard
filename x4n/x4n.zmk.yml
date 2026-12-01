@@ -1,0 +1,11 @@
+file_format: "1"
+id: x4n-kb
+name: X.Tips X4n-KB
+type: shield
+url: http://www.umux.com
+requires: [nrfmicro_13_52840]
+features:
+  - keys
+siblings:
+  - x4n_left
+  - x4n_right
