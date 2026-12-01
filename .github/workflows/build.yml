@@ -4,24 +4,57 @@ on:
   workflow_dispatch:
     inputs:
       shield:
-        description: '选择键盘 - select keyboard'
+        description: 'Input Keyboard model'
         required: true
-        type: choice
-        options:
-          - p20n
-          - p31n
-          - p48n
-          - x35n
-          - x36n
-          - x3n2
+        type: string
       board:
-        description: '主控型号 - board model'
+        description: 'Board model'
         required: true
         default: 'nrfmicro/nrf52840/zmk'
         type: string
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    outputs:
+      valid: ${{ steps.scan.outputs.valid }}
+      models: ${{ steps.scan.outputs.models }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Scan keyboard folders (only those with <model>.keymap)
+        id: scan
+        run: |
+          MODELS=""
+          for dir in */ ; do
+            dir="${dir%/}"
+            [ -d "$dir" ] || continue
+            case "$dir" in .*|build|dist|config|zephyr|modules|tools|scripts) continue ;; esac
+            if [ -f "$dir/$dir.keymap" ]; then
+              MODELS="$MODELS $dir"
+            fi
+          done
+          MODELS=$(echo $MODELS | tr ' ' '\n' | sort | tr '\n' ' ')
+          echo "Available models: $MODELS"
+          echo "models=$MODELS" >> $GITHUB_OUTPUT
+
+          SHIELD="${{ github.event.inputs.shield }}"
+          if echo " $MODELS " | grep -q " $SHIELD "; then
+            echo "valid=true" >> $GITHUB_OUTPUT
+          else
+            echo "valid=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Fail with friendly message
+        if: steps.scan.outputs.valid != 'true'
+        run: |
+          echo "::error title=Invalid keyboard model::Input '${{ github.event.inputs.shield }}' does not exist. Please check and retry (see the 'Scan keyboard folders' step log for available models)."
+          exit 1
+
   build:
+    needs: validate
+    if: needs.validate.outputs.valid == 'true'
     runs-on: ubuntu-latest
     container: zmkfirmware/zmk-build-arm:stable
     steps:
@@ -34,23 +67,74 @@ jobs:
           west update
           west zephyr-export
 
-      - name: Link custom shields
+      - name: Link custom shield
         run: |
+          SHIELD="${{ github.event.inputs.shield }}"
           mkdir -p $GITHUB_WORKSPACE/zmk/app/boards/shields/
-          ln -sf $GITHUB_WORKSPACE/${{ github.event.inputs.shield }} $GITHUB_WORKSPACE/zmk/app/boards/shields/${{ github.event.inputs.shield }}
+          ln -sf $GITHUB_WORKSPACE/$SHIELD $GITHUB_WORKSPACE/zmk/app/boards/shields/$SHIELD
 
-      - name: Build firmware
+      - name: Detect split keyboard
+        id: detect
         run: |
+          SHIELD="${{ github.event.inputs.shield }}"
+          SHIELD_DIR="$GITHUB_WORKSPACE/$SHIELD"
+          IS_SPLIT=false
+          if ls "$SHIELD_DIR"/*_left.overlay  >/dev/null 2>&1 || \
+             ls "$SHIELD_DIR"/*_right.overlay >/dev/null 2>&1 || \
+             ls "$SHIELD_DIR"/*_left.conf     >/dev/null 2>&1 || \
+             ls "$SHIELD_DIR"/*_right.conf    >/dev/null 2>&1; then
+            IS_SPLIT=true
+          fi
+          echo "IS_SPLIT=$IS_SPLIT" >> $GITHUB_ENV
+          echo "Split keyboard: $IS_SPLIT"
+
+      - name: Build left (split, with Studio)
+        if: env.IS_SPLIT == 'true'
+        run: |
+          SHIELD="${{ github.event.inputs.shield }}"
+          west build -s zmk/app -b ${{ github.event.inputs.board }} -d build_left \
+            -S studio-rpc-usb-uart \
+            -- -DSHIELD=${SHIELD}_left -DCONFIG_ZMK_STUDIO=y
+
+      - name: Build right (split, without Studio)
+        if: env.IS_SPLIT == 'true'
+        run: |
+          SHIELD="${{ github.event.inputs.shield }}"
+          west build -s zmk/app -b ${{ github.event.inputs.board }} -d build_right \
+            -- -DSHIELD=${SHIELD}_right
+
+      - name: Build single (with Studio)
+        if: env.IS_SPLIT != 'true'
+        run: |
+          SHIELD="${{ github.event.inputs.shield }}"
           west build -s zmk/app -b ${{ github.event.inputs.board }} -d build \
             -S studio-rpc-usb-uart \
-            -- -DSHIELD=${{ github.event.inputs.shield }} -DCONFIG_ZMK_STUDIO=y
+            -- -DSHIELD=$SHIELD -DCONFIG_ZMK_STUDIO=y
+
+      - name: Collect split firmware
+        if: env.IS_SPLIT == 'true'
+        run: |
+          SHIELD="${{ github.event.inputs.shield }}"
+          mkdir -p dist
+          cp build_left/zephyr/zmk.uf2  dist/${SHIELD}-left.uf2
+          cp build_right/zephyr/zmk.uf2 dist/${SHIELD}-right.uf2
+          ls -lh dist
 
       - name: Set safe name
         run: |
           SAFE_NAME=$(echo "${{ github.event.inputs.shield }}-${{ github.event.inputs.board }}" | tr '/' '_')
           echo "SAFE_NAME=$SAFE_NAME" >> $GITHUB_ENV
 
-      - name: Upload firmware
+      - name: Upload split firmware
+        if: env.IS_SPLIT == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.SAFE_NAME }}-split
+          path: dist/*.uf2
+          if-no-files-found: error
+
+      - name: Upload single firmware
+        if: env.IS_SPLIT != 'true'
         uses: actions/upload-artifact@v6
         with:
           name: ${{ env.SAFE_NAME }}
