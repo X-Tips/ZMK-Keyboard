@@ -24,6 +24,6 @@ Please search for videos or knowledge about ZMK to learn. We do not provide tech
 
 
 ---
-后盖有一个圆孔里面是Reset按钮，快速短接两次，进入bl。
+后盖有一个圆孔里面是Reset按钮，快速按两次，进入bl。
 
-The back cover has a round hole with a Reset button inside. Quickly short it twice to enter the bootloader.
+The back cover has a round hole with a Reset button inside. Quickly press it twice to enter the bootloader.
