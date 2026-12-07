@@ -41,17 +41,17 @@
 
 		fn1_layer {
             bindings = <
-            &none       &none     &none     &none     &none      &none                     &none            &none         &none         &none          &none      &none
-            &kp TILDE   &kp N7    &kp N8    &kp N9    &kp KP_DOT &kp KP_PLUS               &kp KP_MULTIPLY  &kp PRCNT     &kp LBRC      &kp RBRC       &kp AT     &kp UNDER
-            &kp GRAVE   &kp N4    &kp N5    &kp N6    &kp N0     &kp KP_MINUS              &kp PIPE         &kp HASH      &kp LBKT      &kp RBKT       &kp SQT    &kp DQT
-            &kp DLLR    &kp N1    &kp N2    &kp N3    &kp BSPC   &kp EQUAL                 &kp BSLH         &kp AMPS      &kp LPAR      &kp RPAR       &kp EXCL   &kp CARET
-            &kp LWIN    &kp LALT  &kp LCTRL &kp LSHFT &to 0      &kp KP_ENTER   &kp SPACE  &kp SPACE        &kp LG(SPACE) &mo 3         &none          &none      &xtips
+            &kp N1      &kp N2    &kp N3    &kp N4    &kp N5     &kp N6                    &kp N7           &kp N8        &kp N9        &kp N0         &kp KP_MINUS &kp EQUAL
+            &kp TILDE   &kp N7    &kp N8    &kp N9    &kp KP_DOT &kp KP_PLUS               &kp KP_MULTIPLY  &kp PRCNT     &kp LBRC      &kp RBRC       &kp AT       &kp UNDER
+            &kp GRAVE   &kp N4    &kp N5    &kp N6    &kp N0     &kp KP_MINUS              &kp PIPE         &kp HASH      &kp LBKT      &kp RBKT       &kp SQT      &kp DQT
+            &kp DLLR    &kp N1    &kp N2    &kp N3    &kp BSPC   &kp EQUAL                 &kp BSLH         &kp AMPS      &kp LPAR      &kp RPAR       &kp EXCL     &kp CARET
+            &kp LWIN    &kp LALT  &kp LCTRL &kp LSHFT &to 0      &kp KP_ENTER   &kp SPACE  &kp SPACE        &kp LG(SPACE) &mo 3         &none          &none        &xtips
              >;
 		};
 
 		fn2_layer {
             bindings = <
-            &none             &none        &none          &none           &none        &none               &none       &none     &none     &none    &none         &soft_off
+            &kp N1            &kp N2       &kp N3         &kp N4          &kp N5       &kp N6              &kp N7      &kp N8    &kp N9    &kp N0   &kp KP_MINUS  &kp EQUAL
             &bt BT_CLR_ALL    &bt BT_SEL 3 &bt BT_SEL 0   &kp PSCRN       &kp INS      &none               &kp F9      &kp F10   &kp F11   &kp F12  &kp C_VOL_DN  &kp C_VOL_UP
             &out OUT_BLE      &bt BT_SEL 4 &bt BT_SEL 1   &kp SLCK        &kp KP_NLCK  &none               &kp F5      &kp F6    &kp F7    &kp F8   &kp C_PREV    &kp C_NEXT
             &out OUT_USB      &bt BT_CLR   &bt BT_SEL 2   &kp PAUSE_BREAK &kp K_CMENU  &none               &kp F1      &kp F2    &kp F3    &kp F4   &kp C_PP      &kp C_MUTE

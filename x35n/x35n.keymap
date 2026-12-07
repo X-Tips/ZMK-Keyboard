@@ -49,7 +49,7 @@
             bindings = <
             &kp TILDE             &kp PRCNT             &kp UNDER             &kp CARET             &kp PLUS                 &kp STAR              &kp HOME              &kp UP                &kp END               &kp PG_UP
             &kp AT                &kp DQT               &kp EXCL              &kp QMARK             &kp MINUS                &kp SLASH             &kp LEFT              &kp DOWN              &kp RIGHT             &kp PG_DN
-            &kp LBKT              &kp RBKT              &kp LPAR              &kp RPAR              &kp EQUAL                &kp BSLH              &xtips                &kp ESC               &kp TAB               &kp DEL
+            &kp LBKT              &kp RBKT              &kp LPAR              &kp RPAR              &kp EQUAL                &kp BSLH              &kp LS(LEFT)          &kp LS(RIGHT)         &kp LS(UP)            &kp LS(DOWN)
                                                         &kp LCTRL             &kp CAPS              &kp LSHFT                &kp LALT              &to 0                 &kp LWIN
             >;
         };
