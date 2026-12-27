@@ -1,0 +1,58 @@
+name: Build ZMK Firmware (nosd, selectable)
+
+on:
+  workflow_dispatch:
+    inputs:
+      shield:
+        description: '选择要编译的 ZMK 键盘'
+        required: true
+        type: choice
+        default: 'p18n'
+        options:
+          - p18n
+          - p21n
+          - p31n
+          - p48n
+          - p61n
+          - x35n
+          - x36n
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: zmkfirmware/zmk-build-arm:stable
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Initialize west workspace
+        run: |
+          west init -l config/
+          west update
+          west zephyr-export
+
+      - name: Validate selected shield exists
+        run: |
+          SHIELD="${{ github.event.inputs.shield }}"
+          test -d "$SHIELD" || { echo "::error title=Missing shield folder::$SHIELD not found"; exit 1; }
+          test -f "$SHIELD/$SHIELD.keymap" || { echo "::error title=Missing keymap::$SHIELD/$SHIELD.keymap not found"; exit 1; }
+
+      - name: Link custom shield
+        run: |
+          SHIELD="${{ github.event.inputs.shield }}"
+          mkdir -p $GITHUB_WORKSPACE/zmk/app/boards/shields/
+          ln -sf $GITHUB_WORKSPACE/$SHIELD $GITHUB_WORKSPACE/zmk/app/boards/shields/$SHIELD
+
+      - name: Build single (with Studio, nosd)
+        run: |
+          SHIELD="${{ github.event.inputs.shield }}"
+          west build -s zmk/app -b nice_nano -d build \
+            -S studio-rpc-usb-uart -S nrf52840-nosd \
+            -- -DSHIELD="$SHIELD" -DCONFIG_ZMK_STUDIO=y
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ github.event.inputs.shield }}-zmk-nosd
+          path: build/zephyr/zmk.uf2
+          if-no-files-found: error
