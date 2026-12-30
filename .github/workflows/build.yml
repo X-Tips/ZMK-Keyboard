@@ -8,27 +8,18 @@ on:
         required: true
         type: choice
         options:
-                    # === ZMK_MODELS_START ===
-          - lileeh
-          - minix
+                              # === ZMK_MODELS_START ===
           - p18n
-          - p20n
           - p21n
-          - p23n
           - p31n
           - p48n
           - p61n
           - p76n
-          - x10n
-          - x30n1
-          - x30n2
-          - x30n3
           - x35n
           - x36n
+          - x3n
           - x3n2
-          - x4l
           - x4n
-          - x6n
           # === ZMK_MODELS_END ===
       board:
         description: 'Board model'
