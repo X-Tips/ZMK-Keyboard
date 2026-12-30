@@ -10,6 +10,7 @@ on:
         default: 'p18n'
         options:
           - p18n
+          - p23n
           - p31n
           - p48n
           - p61n
