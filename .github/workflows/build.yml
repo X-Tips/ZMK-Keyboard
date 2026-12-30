@@ -24,9 +24,9 @@ on:
       board:
         description: 'Board model'
         required: true
-        default: 'nrfmicro/nrf52840/zmk'
-        type: string
-
+        type: choice
+        options:
+          - nrfmicro/nrf52840/zmk
 jobs:
   validate:
     runs-on: ubuntu-latest
