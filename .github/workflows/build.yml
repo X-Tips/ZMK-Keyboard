@@ -8,7 +8,7 @@ on:
         required: true
         type: choice
         options:
-                              # === ZMK_MODELS_START ===
+          # === ZMK_MODELS_START ===
           - p18n
           - p21n
           - p31n
