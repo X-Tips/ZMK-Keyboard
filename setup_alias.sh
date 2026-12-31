@@ -32,13 +32,12 @@ if [ ! -d "$SCRIPT_DIR" ]; then
     exit 1
 fi
 
-# 清理旧配置
-sedi '/# ===== ZMK-Studio aliases/d' "$RC_FILE" 2>/dev/null
+# 清理旧配置：先按标记块整段删除（兼容函数多行），再逐行兜底
+sedi '/# ===== ZMK-Studio aliases/,/# ===== end =====/d' "$RC_FILE" 2>/dev/null
 sedi '/alias build=/d' "$RC_FILE" 2>/dev/null
-sedi '/alias push=/d' "$RC_FILE" 2>/dev/null
+sedi '/alias xpush=/d' "$RC_FILE" 2>/dev/null
 sedi '/alias newkb=/d' "$RC_FILE" 2>/dev/null
 sedi '/alias newsplit=/d' "$RC_FILE" 2>/dev/null
-sedi '/# ===== end =====/d' "$RC_FILE" 2>/dev/null
 sedi '/export PATH=.*ZMK-/d' "$RC_FILE" 2>/dev/null
 
 # 加执行权限（可选，方便 ./ 运行）
@@ -46,7 +45,7 @@ chmod +x "$SCRIPT_DIR/build.sh" 2>/dev/null
 chmod +x "$SCRIPT_DIR/newkb.sh" 2>/dev/null
 chmod +x "$SCRIPT_DIR/newsplit.sh" 2>/dev/null
 
-# 构造 push 别名：Codespace 专属清理命令只在路径存在时拼接
+# 构造 xpush 别名：Codespace 专属清理命令只在路径存在时拼接
 PUSH_EXTRA=""
 if [ -d "/workspaces/zmk/app" ]; then
     PUSH_EXTRA="$PUSH_EXTRA && rm -rf /workspaces/zmk/app/build_*"
@@ -61,9 +60,15 @@ cat >> "$RC_FILE" <<EOF
 # ===== ZMK-Studio aliases (added by setup_alias.sh) =====
 alias build="bash $SCRIPT_DIR/build.sh"
 alias xpush="cd $SCRIPT_DIR && git add . && git commit -m \"Update \$(date +%Y-%m-%d)\" && git push origin main --force$PUSH_EXTRA"
-alias push='git add -A && git commit -m "auto: sync from local" && git push --force origin main'
 alias newkb="bash $SCRIPT_DIR/newkb.sh"
 alias newsplit="bash $SCRIPT_DIR/newsplit.sh"
+# =====Other aliases (added by setup_alias.sh) =====
+push() {
+  if [ -x ./update_build_yml.sh ]; then
+    ./update_build_yml.sh
+  fi
+  git add -A && git commit -m "auto: sync from local" && git push --force origin main
+}
 # ===== end =====
 EOF
 
@@ -74,5 +79,5 @@ echo "⚠️  请手动在当前终端执行以下命令使别名生效："
 echo "    source $RC_FILE"
 echo ""
 echo "然后验证："
-echo "    alias | grep -E 'build|push|newkb|newsplit'"
-echo ""
+echo "    type push"
+echo "    alias | grep -E 'build|xpush|newkb|newsplit'"
