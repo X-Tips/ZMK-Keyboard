@@ -21,12 +21,6 @@ on:
           - x3n2
           - x4n
           # === ZMK_MODELS_END ===
-      board:
-        description: 'Board model'
-        required: true
-        type: choice
-        options:
-          - nrfmicro/nrf52840/zmk
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -71,6 +65,8 @@ jobs:
     if: needs.validate.outputs.valid == 'true'
     runs-on: ubuntu-latest
     container: zmkfirmware/zmk-build-arm:stable
+    env:
+      BOARD: nrfmicro/nrf52840/zmk
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -106,7 +102,7 @@ jobs:
         if: env.IS_SPLIT == 'true'
         run: |
           SHIELD="${{ github.event.inputs.shield }}"
-          west build -s zmk/app -b ${{ github.event.inputs.board }} -d build_left \
+          west build -s zmk/app -b ${{ env.BOARD }} -d build_left \
             -S studio-rpc-usb-uart \
             -- -DSHIELD=${SHIELD}_left -DCONFIG_ZMK_STUDIO=y
 
@@ -114,14 +110,14 @@ jobs:
         if: env.IS_SPLIT == 'true'
         run: |
           SHIELD="${{ github.event.inputs.shield }}"
-          west build -s zmk/app -b ${{ github.event.inputs.board }} -d build_right \
+          west build -s zmk/app -b ${{ env.BOARD }} -d build_right \
             -- -DSHIELD=${SHIELD}_right
 
       - name: Build single (with Studio)
         if: env.IS_SPLIT != 'true'
         run: |
           SHIELD="${{ github.event.inputs.shield }}"
-          west build -s zmk/app -b ${{ github.event.inputs.board }} -d build \
+          west build -s zmk/app -b ${{ env.BOARD }} -d build \
             -S studio-rpc-usb-uart \
             -- -DSHIELD=$SHIELD -DCONFIG_ZMK_STUDIO=y
 
@@ -136,7 +132,7 @@ jobs:
 
       - name: Set safe name
         run: |
-          SAFE_NAME=$(echo "${{ github.event.inputs.shield }}-${{ github.event.inputs.board }}" | tr '/' '_')
+          SAFE_NAME=$(echo "${{ github.event.inputs.shield }}-${{ env.BOARD }}" | tr '/' '_')
           echo "SAFE_NAME=$SAFE_NAME" >> $GITHUB_ENV
 
       - name: Upload split firmware
