@@ -47,7 +47,7 @@ fi
 # sed -i 兼容：macOS (BSD sed) 需要空后缀参数 ''，Linux (GNU sed) 不需要
 sedi() {
     if [[ "$OSTYPE" == "darwin"* ]]; then
-        sed -i '' "$@"
+        LC_ALL=C sed -i '' "$@"
     else
         sed -i "$@"
     fi
@@ -111,18 +111,18 @@ cd "$NEW" || exit 1
 echo "🗑️ 删除旧固件与缓存..."
 rm -f *.uf2
 rm -rf build_* 2>/dev/null
-
-# 分体模式额外删除图片
-if [ "$IS_SPLIT" -eq 1 ]; then
-    rm -f *.png
-    rm -f *.jpg
-fi
+rm -f *.png
+rm -f *.jpg
 
 # ============================================================
-# 分支：分体键盘 —— 暴力重命名 + 全文件内容替换
+# 分支：分体键盘 / 一体键盘
 # ============================================================
 
 if [ "$IS_SPLIT" -eq 1 ]; then
+
+    # ========================================================
+    # 分体键盘 —— 暴力重命名 + 全文件内容替换
+    # ========================================================
 
     echo "📝 暴力重命名并替换所有文件..."
     # 1. 把所有名字里带 OLD 的文件重命名为 NEW
@@ -174,119 +174,128 @@ if [ "$IS_SPLIT" -eq 1 ]; then
     echo ""
     echo "✅ 新分体键盘 '$NEW' 创建完成！"
     echo "📂 位置: $(pwd)"
-    echo "⚠️  请手动打开 ${NEW}-layouts.dtsi 和 ${NEW}_left/right.overlay，检查并修改引脚（GPIO）配置！"
-    exit 0
-fi
+    echo "⚠️  请手动打开 ${NEW}-layouts.dtsi 和 ${NEW}_left/right.overlay、${NEW}.keymap，检查并修改配置！"
 
-# ============================================================
-# 分支：一体键盘 —— 原有精细替换流程
-# ============================================================
+else
 
-echo "📝 重命名文件..."
-# 重命名所有以 OLD 开头的文件
-for file in "$OLD".*; do
-    if [ -f "$file" ]; then
-        newfile="${file/$OLD/$NEW}"
-        mv "$file" "$newfile"
-        echo "  $file → $newfile"
+    # ========================================================
+    # 一体键盘 —— 精细替换流程
+    # ========================================================
+
+    echo "📝 重命名文件..."
+    # 重命名所有以 OLD 开头的文件
+    for file in "$OLD".*; do
+        if [ -f "$file" ]; then
+            newfile="${file/$OLD/$NEW}"
+            mv "$file" "$newfile"
+            echo "  $file → $newfile"
+        fi
+    done
+
+    # 处理 .zmk.yml
+    if [ -f "$OLD.zmk.yml" ]; then
+        mv "$OLD.zmk.yml" "$NEW.zmk.yml"
+        echo "  $OLD.zmk.yml → $NEW.zmk.yml"
     fi
-done
 
-# 处理 .zmk.yml
-if [ -f "$OLD.zmk.yml" ]; then
-    mv "$OLD.zmk.yml" "$NEW.zmk.yml"
-    echo "  $OLD.zmk.yml → $NEW.zmk.yml"
+    echo "✏️ 替换文件内容..."
+
+    # 1. 替换 .yml 中的 id 和 name
+    if [ -f "$NEW.yml" ]; then
+        sedi "s/id: $OLD/id: $NEW/g" "$NEW.yml"
+        sedi "s/name: .*/name: \"$NEW Keyboard\"/g" "$NEW.yml"
+        echo "  ✅ $NEW.yml"
+    fi
+
+    # 2. 替换 .zmk.yml 中的 id 和 name
+    if [ -f "$NEW.zmk.yml" ]; then
+        sedi "s/id: $OLD/id: $NEW/g" "$NEW.zmk.yml"
+        sedi "s/name: .*/name: \"$NEW Keyboard\"/g" "$NEW.zmk.yml"
+        echo "  ✅ $NEW.zmk.yml"
+    fi
+
+    # 3. 替换 Kconfig.shield
+    if [ -f "Kconfig.shield" ]; then
+        sedi "s/SHIELD_${OLD_UP}/SHIELD_${NEW_UP}/g" Kconfig.shield
+        sedi "s/SHIELD_${OLD}/SHIELD_${NEW}/gI" Kconfig.shield
+        sedi "s/\$(shields_list_contains,$OLD)/\$(shields_list_contains,$NEW)/g" Kconfig.shield
+        # 补：_left / _right 形式（大小写）
+        sedi "s/${OLD}_left/${NEW}_left/g" Kconfig.shield
+        sedi "s/${OLD}_right/${NEW}_right/g" Kconfig.shield
+        sedi "s/${OLD_UP}_LEFT/${NEW_UP}_LEFT/g" Kconfig.shield
+        sedi "s/${OLD_UP}_RIGHT/${NEW_UP}_RIGHT/g" Kconfig.shield
+        # 兜底：按字节再跑一遍
+        LC_ALL=C sedi "s/${OLD}/${NEW}/g" Kconfig.shield
+        LC_ALL=C sedi "s/${OLD_UP}/${NEW_UP}/g" Kconfig.shield
+        echo "  ✅ Kconfig.shield"
+    fi
+
+    # 4. 替换 Kconfig.defconfig
+    if [ -f "Kconfig.defconfig" ]; then
+        # SHIELD_xxx（大小写不敏感）
+        sedi "s/SHIELD_${OLD_UP}/SHIELD_${NEW_UP}/g" Kconfig.defconfig
+        sedi "s/SHIELD_${OLD}/SHIELD_${NEW}/gI" Kconfig.defconfig
+
+        # X.Tips X35n / X.Tips X35n-kb / X.Tips X35n Keyboard → X.Tips P66m ...
+        sedi "s/X\.Tips ${OLD_CAP} Keyboard/X.Tips ${NEW_CAP} Keyboard/g" Kconfig.defconfig
+        sedi "s/X\.Tips ${OLD_CAP}/X.Tips ${NEW_CAP}/g" Kconfig.defconfig
+        # 兼容小写
+        sedi "s/X\.Tips ${OLD} Keyboard/X.Tips ${NEW} Keyboard/g" Kconfig.defconfig
+        sedi "s/X\.Tips ${OLD}/X.Tips ${NEW}/g" Kconfig.defconfig
+
+        # 保留原来的 X.P20n 形式（以防某些文件是这种格式）
+        sedi "s/X\.${OLD_CAP} Keyboard/X.${NEW_CAP} Keyboard/g" Kconfig.defconfig
+        sedi "s/X\.${OLD_CAP}/X.${NEW_CAP}/g" Kconfig.defconfig
+        sedi "s/X\.${OLD} Keyboard/X.${NEW} Keyboard/g" Kconfig.defconfig
+        sedi "s/X\.${OLD}/X.${NEW}/g" Kconfig.defconfig
+
+        echo "  ✅ Kconfig.defconfig"
+    fi
+
+    # 5. 替换 .overlay 中的 display-name
+    if [ -f "$NEW.overlay" ]; then
+        # X.Tips P20n → X.Tips P18n（首字母大写）
+        sedi "s/display-name = \"X\.Tips ${OLD_CAP}\"/display-name = \"X.Tips ${NEW_CAP}\"/g" "$NEW.overlay"
+        # 兼容小写
+        sedi "s/display-name = \"X\.Tips ${OLD}\"/display-name = \"X.Tips ${NEW}\"/g" "$NEW.overlay"
+        echo "  ✅ $NEW.overlay"
+    fi
+
+    # 6. 替换 layouts.dtsi 中的 display-name
+    if [ -f "layouts.dtsi" ]; then
+        sedi "s/display-name = \"X\.Tips ${OLD_CAP}\"/display-name = \"X.Tips ${NEW_CAP}\"/g" layouts.dtsi
+        sedi "s/display-name = \"X\.Tips ${OLD}\"/display-name = \"X.Tips ${NEW}\"/g" layouts.dtsi
+        echo "  ✅ layouts.dtsi"
+    fi
+
+    # 7. 替换 .conf 文件
+    if [ -f "$NEW.conf" ]; then
+        sedi "s/CONFIG_ZMK_KEYBOARD_NAME=\".*\"/CONFIG_ZMK_KEYBOARD_NAME=\"X.${NEW} Keyboard\"/g" "$NEW.conf"
+        echo "  ✅ $NEW.conf"
+    fi
+
+    # 8. 替换 README.md 中的标题和名称
+    if [ -f "README.md" ]; then
+        # # X.Tips P18n Keyboard → # X.Tips P222n Keyboard（首字母大写）
+        sedi "s/# X\.Tips ${OLD_CAP} Keyboard/# X.Tips ${NEW_CAP} Keyboard/g" README.md
+        # 兼容小写
+        sedi "s/# X\.Tips ${OLD} Keyboard/# X.Tips ${NEW} Keyboard/g" README.md
+        # 兼容没有 "Keyboard" 后缀的标题
+        sedi "s/# X\.Tips ${OLD_CAP}$/# X.Tips ${NEW_CAP}/g" README.md
+        sedi "s/# X\.Tips ${OLD}$/# X.Tips ${NEW}/g" README.md
+        echo "  ✅ README.md"
+    fi
+
+    echo ""
+    echo "✅ 新键盘 '$NEW' 创建完成！"
+    echo "📂 位置: $(pwd)"
+    echo ""
+
 fi
 
-echo "✏️ 替换文件内容..."
+# ============================================================
+# 统一出口：回到仓库根目录，刷新 build.yml 的键盘列表
+# ============================================================
 
-# 1. 替换 .yml 中的 id 和 name
-if [ -f "$NEW.yml" ]; then
-    sedi "s/id: $OLD/id: $NEW/g" "$NEW.yml"
-    sedi "s/name: .*/name: \"$NEW Keyboard\"/g" "$NEW.yml"
-    echo "  ✅ $NEW.yml"
-fi
-
-# 2. 替换 .zmk.yml 中的 id 和 name
-if [ -f "$NEW.zmk.yml" ]; then
-    sedi "s/id: $OLD/id: $NEW/g" "$NEW.zmk.yml"
-    sedi "s/name: .*/name: \"$NEW Keyboard\"/g" "$NEW.zmk.yml"
-    echo "  ✅ $NEW.zmk.yml"
-fi
-
-# 3. 替换 Kconfig.shield
-if [ -f "Kconfig.shield" ]; then
-    sedi "s/SHIELD_${OLD_UP}/SHIELD_${NEW_UP}/g" Kconfig.shield
-    sedi "s/SHIELD_${OLD}/SHIELD_${NEW}/gI" Kconfig.shield
-    sedi "s/\$(shields_list_contains,$OLD)/\$(shields_list_contains,$NEW)/g" Kconfig.shield
-    # 补：_left / _right 形式（大小写）
-    sedi "s/${OLD}_left/${NEW}_left/g" Kconfig.shield
-    sedi "s/${OLD}_right/${NEW}_right/g" Kconfig.shield
-    sedi "s/${OLD_UP}_LEFT/${NEW_UP}_LEFT/g" Kconfig.shield
-    sedi "s/${OLD_UP}_RIGHT/${NEW_UP}_RIGHT/g" Kconfig.shield
-    # 兜底：按字节再跑一遍
-    LC_ALL=C sedi "s/${OLD}/${NEW}/g" Kconfig.shield
-    LC_ALL=C sedi "s/${OLD_UP}/${NEW_UP}/g" Kconfig.shield
-    echo "  ✅ Kconfig.shield"
-fi
-
-# 4. 替换 Kconfig.defconfig
-if [ -f "Kconfig.defconfig" ]; then
-    # SHIELD_xxx（大小写不敏感）
-    sedi "s/SHIELD_${OLD_UP}/SHIELD_${NEW_UP}/g" Kconfig.defconfig
-    sedi "s/SHIELD_${OLD}/SHIELD_${NEW}/gI" Kconfig.defconfig
-
-    # X.Tips X35n / X.Tips X35n-kb / X.Tips X35n Keyboard → X.Tips P66m ...
-    sedi "s/X\.Tips ${OLD_CAP} Keyboard/X.Tips ${NEW_CAP} Keyboard/g" Kconfig.defconfig
-    sedi "s/X\.Tips ${OLD_CAP}/X.Tips ${NEW_CAP}/g" Kconfig.defconfig
-    # 兼容小写
-    sedi "s/X\.Tips ${OLD} Keyboard/X.Tips ${NEW} Keyboard/g" Kconfig.defconfig
-    sedi "s/X\.Tips ${OLD}/X.Tips ${NEW}/g" Kconfig.defconfig
-
-    # 保留原来的 X.P20n 形式（以防某些文件是这种格式）
-    sedi "s/X\.${OLD_CAP} Keyboard/X.${NEW_CAP} Keyboard/g" Kconfig.defconfig
-    sedi "s/X\.${OLD_CAP}/X.${NEW_CAP}/g" Kconfig.defconfig
-    sedi "s/X\.${OLD} Keyboard/X.${NEW} Keyboard/g" Kconfig.defconfig
-    sedi "s/X\.${OLD}/X.${NEW}/g" Kconfig.defconfig
-
-    echo "  ✅ Kconfig.defconfig"
-fi
-
-# 5. 替换 .overlay 中的 display-name
-if [ -f "$NEW.overlay" ]; then
-    # X.Tips P20n → X.Tips P18n（首字母大写）
-    sedi "s/display-name = \"X\.Tips ${OLD_CAP}\"/display-name = \"X.Tips ${NEW_CAP}\"/g" "$NEW.overlay"
-    # 兼容小写
-    sedi "s/display-name = \"X\.Tips ${OLD}\"/display-name = \"X.Tips ${NEW}\"/g" "$NEW.overlay"
-    echo "  ✅ $NEW.overlay"
-fi
-
-# 6. 替换 layouts.dtsi 中的 display-name
-if [ -f "layouts.dtsi" ]; then
-    sedi "s/display-name = \"X\.Tips ${OLD_CAP}\"/display-name = \"X.Tips ${NEW_CAP}\"/g" layouts.dtsi
-    sedi "s/display-name = \"X\.Tips ${OLD}\"/display-name = \"X.Tips ${NEW}\"/g" layouts.dtsi
-    echo "  ✅ layouts.dtsi"
-fi
-
-# 7. 替换 .conf 文件
-if [ -f "$NEW.conf" ]; then
-    sedi "s/CONFIG_ZMK_KEYBOARD_NAME=\".*\"/CONFIG_ZMK_KEYBOARD_NAME=\"X.${NEW} Keyboard\"/g" "$NEW.conf"
-    echo "  ✅ $NEW.conf"
-fi
-
-# 8. 替换 README.md 中的标题和名称
-if [ -f "README.md" ]; then
-    # # X.Tips P18n Keyboard → # X.Tips P222n Keyboard（首字母大写）
-    sedi "s/# X\.Tips ${OLD_CAP} Keyboard/# X.Tips ${NEW_CAP} Keyboard/g" README.md
-    # 兼容小写
-    sedi "s/# X\.Tips ${OLD} Keyboard/# X.Tips ${NEW} Keyboard/g" README.md
-    # 兼容没有 "Keyboard" 后缀的标题
-    sedi "s/# X\.Tips ${OLD_CAP}$/# X.Tips ${NEW_CAP}/g" README.md
-    sedi "s/# X\.Tips ${OLD}$/# X.Tips ${NEW}/g" README.md
-    echo "  ✅ README.md"
-fi
-
-echo ""
-echo "✅ 新键盘 '$NEW' 创建完成！"
-echo "📂 位置: $(pwd)"
-echo ""
+cd "$SCRIPT_DIR" || exit 1
+bash "$SCRIPT_DIR/update_build_yml.sh"
