@@ -39,6 +39,7 @@ sedi '/alias xpush=/d' "$RC_FILE" 2>/dev/null
 sedi '/^push() {/,/^}/d' "$RC_FILE" 2>/dev/null
 sedi '/alias newkb=/d' "$RC_FILE" 2>/dev/null
 sedi '/alias newsplit=/d' "$RC_FILE" 2>/dev/null
+sedi '/alias newk=/d' "$RC_FILE" 2>/dev/null
 sedi '/export PATH=.*ZMK-/d' "$RC_FILE" 2>/dev/null
 
 # 加执行权限（可选，方便 ./ 运行）
@@ -59,13 +60,13 @@ fi
 
 # 写入新配置（路径展开为绝对路径，内部 $ 转义保留到执行时）
 cat >> "$RC_FILE" <<EOF
-
 # ===== ZMK-Studio aliases (added by setup_alias.sh) =====
 alias build="bash $SCRIPT_DIR/build.sh"
 alias xpush="cd $SCRIPT_DIR && git add . && git commit -m \"Update \$(date +%Y-%m-%d)\" && git push origin main --force$PUSH_EXTRA"
 alias newkb="bash $SCRIPT_DIR/newkb.sh"
 alias newsplit="bash $SCRIPT_DIR/newsplit.sh"
 # =====Other aliases (added by setup_alias.sh) =====
+alias newk="bash /Users/mymac/qmk_firmware/keyboards/xtips/newk.sh"
 alias pull='git fetch origin && git reset --hard origin/main && git clean -fd'
 push() {
   if [ -x ./update_build_yml.sh ]; then

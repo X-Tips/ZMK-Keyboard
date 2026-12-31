@@ -49,6 +49,6 @@ awk 'NR==FNR{block=block $0 ORS; next}
     && mv "$TMP_YML" "$BUILD_YML"
 
 rm -f "$TMP_BLOCK"
-echo "✅ 已更新build.yml文件的键盘列表：$(echo $MODELS | wc -w)个"
+echo "✅ 已更新build.yml文件的键盘列表：共$(echo $MODELS | wc -w | xargs)个键盘"
 echo "   $MODELS"
 echo ""
