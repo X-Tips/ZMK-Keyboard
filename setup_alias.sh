@@ -46,12 +46,22 @@ chmod +x "$SCRIPT_DIR/build.sh" 2>/dev/null
 chmod +x "$SCRIPT_DIR/newkb.sh" 2>/dev/null
 chmod +x "$SCRIPT_DIR/newsplit.sh" 2>/dev/null
 
-# 写入新配置
+# 构造 push 别名：Codespace 专属清理命令只在路径存在时拼接
+PUSH_EXTRA=""
+if [ -d "/workspaces/zmk/app" ]; then
+    PUSH_EXTRA="$PUSH_EXTRA && rm -rf /workspaces/zmk/app/build_*"
+fi
+if [ -d "/home/codespace/.cache/zephyr" ]; then
+    PUSH_EXTRA="$PUSH_EXTRA && rm -rf /home/codespace/.cache/zephyr"
+fi
+
+# 写入新配置（路径展开为绝对路径，内部 $ 转义保留到执行时）
 cat >> "$RC_FILE" <<EOF
 
 # ===== ZMK-Studio aliases (added by setup_alias.sh) =====
 alias build="bash $SCRIPT_DIR/build.sh"
-alias push="cd $SCRIPT_DIR && git add . && git commit -m \"Update \$(date +%Y-%m-%d)\" && git push origin main --force && rm -rf /workspaces/zmk/app/build_* && rm -rf /home/codespace/.cache/zephyr 2>/dev/null"
+alias xpush="cd $SCRIPT_DIR && git add . && git commit -m \"Update \$(date +%Y-%m-%d)\" && git push origin main --force$PUSH_EXTRA"
+alias push='git add -A && git commit -m "auto: sync from local" && git push --force origin main'
 alias newkb="bash $SCRIPT_DIR/newkb.sh"
 alias newsplit="bash $SCRIPT_DIR/newsplit.sh"
 # ===== end =====
