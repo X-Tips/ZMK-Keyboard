@@ -5,11 +5,14 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WORKSPACE_DIR="$(dirname "$SCRIPT_DIR")"
+ZMK_DIR="$WORKSPACE_DIR/zmk"
 
 echo "=========================================="
 echo "🚀 开始配置 ZMK 编译环境"
 echo "=========================================="
 echo "📂 配置仓库: $SCRIPT_DIR"
+echo "📂 工作区目录: $WORKSPACE_DIR"
 
 # 1. 安装系统依赖
 echo ""
@@ -21,11 +24,11 @@ echo "✅ 系统依赖安装完成"
 # 2. 克隆 ZMK 官方源码
 echo ""
 echo "📦 克隆 ZMK 源码..."
-cd /workspaces
-if [ -d "zmk" ]; then
+cd "$WORKSPACE_DIR"
+if [ -d "$ZMK_DIR" ]; then
     echo "⚠️ zmk 目录已存在，跳过克隆"
 else
-    git clone https://github.com/zmkfirmware/zmk.git
+    git clone https://github.com/zmkfirmware/zmk.git "$ZMK_DIR"
     echo "✅ ZMK 源码克隆完成"
 fi
 
@@ -38,7 +41,7 @@ echo "✅ west 安装完成"
 # 4. 初始化 west 工作区
 echo ""
 echo "📦 初始化 west 工作区..."
-cd /workspaces/zmk
+cd "$ZMK_DIR"
 if [ ! -d ".west" ]; then
     west init -l app/
 else
@@ -70,31 +73,28 @@ echo "📦 安装 Zephyr SDK（可能需要 5-10 分钟）..."
 west sdk install
 echo "✅ Zephyr SDK 安装完成"
 
-# 8. 给 build.sh 添加可执行权限
-chmod +x "$SCRIPT_DIR/build.sh" 2>/dev/null || true
-
-# 9. 设置快捷命令
+# 8. 给脚本添加可执行权限
 echo ""
-echo "📦 设置快捷命令..."
-sed -i '/alias build=/d' ~/.bashrc 2>/dev/null
-sed -i '/alias push=/d' ~/.bashrc 2>/dev/null
-sed -i '/export PATH=.*ZMK-Keyboard/d' ~/.bashrc 2>/dev/null
-
-echo "alias build=\"$SCRIPT_DIR/build.sh\"" >> ~/.bashrc
-echo "alias push=\"cd $SCRIPT_DIR && git add . && git commit -m \\\"Update \$(date +%Y-%m-%d)\\\" && git push origin main && rm -rf /workspaces/zmk/app/build_* && rm -rf /home/codespace/.cache/zephyr 2>/dev/null\"" >> ~/.bashrc
-echo "export PATH=\$PATH:$SCRIPT_DIR" >> ~/.bashrc
-
-echo "✅ 快捷命令已添加到 ~/.bashrc"
+echo "📦 设置脚本可执行权限..."
+shopt -s nullglob
+for f in "$SCRIPT_DIR"/*.sh; do
+    chmod +x "$f"
+    echo "✅ $(basename "$f") 已设置可执行权限"
+done
+shopt -u nullglob
 
 echo ""
 echo "=========================================="
 echo "✅ 环境配置完成！"
 echo "=========================================="
 echo ""
-echo "⚠️ 首次使用需手动执行: source ~/.bashrc"
+
+# 9. 设置快捷命令
 echo ""
-echo "💢 可用命令："
-echo "   build 键盘名  - 编译固件（如 build x35n）"
-echo "   push         - 提交推送到GitHub，同时清理缓存"
-echo ""
-echo "=========================================="
+echo "📦 设置快捷命令..."
+if [ -f "$SCRIPT_DIR/setup_alias.sh" ]; then
+    bash "$SCRIPT_DIR/setup_alias.sh"
+    echo "✅ 快捷命令设置完成"
+else
+    echo "⚠️ 未找到 setup_alias.sh，跳过快捷命令设置"
+fi

@@ -36,14 +36,17 @@ fi
 sedi '/# ===== ZMK-Studio aliases/,/# ===== end =====/d' "$RC_FILE" 2>/dev/null
 sedi '/alias build=/d' "$RC_FILE" 2>/dev/null
 sedi '/alias xpush=/d' "$RC_FILE" 2>/dev/null
+sedi '/^push() {/,/^}/d' "$RC_FILE" 2>/dev/null
 sedi '/alias newkb=/d' "$RC_FILE" 2>/dev/null
 sedi '/alias newsplit=/d' "$RC_FILE" 2>/dev/null
 sedi '/export PATH=.*ZMK-/d' "$RC_FILE" 2>/dev/null
 
 # 加执行权限（可选，方便 ./ 运行）
-chmod +x "$SCRIPT_DIR/build.sh" 2>/dev/null
-chmod +x "$SCRIPT_DIR/newkb.sh" 2>/dev/null
-chmod +x "$SCRIPT_DIR/newsplit.sh" 2>/dev/null
+shopt -s nullglob
+for f in "$SCRIPT_DIR"/*.sh; do
+    chmod +x "$f" 2>/dev/null
+done
+shopt -u nullglob
 
 # 构造 xpush 别名：Codespace 专属清理命令只在路径存在时拼接
 PUSH_EXTRA=""
@@ -63,6 +66,7 @@ alias xpush="cd $SCRIPT_DIR && git add . && git commit -m \"Update \$(date +%Y-%
 alias newkb="bash $SCRIPT_DIR/newkb.sh"
 alias newsplit="bash $SCRIPT_DIR/newsplit.sh"
 # =====Other aliases (added by setup_alias.sh) =====
+alias pull='git fetch origin && git reset --hard origin/main && git clean -fd'
 push() {
   if [ -x ./update_build_yml.sh ]; then
     ./update_build_yml.sh
